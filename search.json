@@ -1,5 +1,19 @@
 [
   {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Faizaan’s Blog",
+    "section": "",
+    "text": "SSD from scratch, Part 1: anchors, matching and the loss\n\n\n\ndeep learning\n\nobject detection\n\n\n\n\n\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "Hello, I’m Faizaan Gagan, a Software Engineer based in Gujarat, India. I have been in the software industry since 2018 with experience in WordPress, Ruby on Rails, EmberJS and Discourse. I was a full time freelancer and co-operative member @ Pavilion before I joined Discourse as a Tech Advocate. I am interested in full stack web development, helping out customers and Deep Learning. When I’m not working, I’m probably reading books on Islamic Theology, Metaphysics or Spirituality. Hardcore tea person. He/Him."
+  },
+  {
     "objectID": "posts/ssd-part-1/index.html",
     "href": "posts/ssd-part-1/index.html",
     "title": "SSD from scratch, Part 1: anchors, matching and the loss",
@@ -40,19 +54,5 @@
     "title": "SSD from scratch, Part 1: anchors, matching and the loss",
     "section": "What this simple version leaves out",
     "text": "What this simple version leaves out\nOur 16 anchors are enough to show the idea, but they have limits. Every anchor is the same size and shape, and two objects in the same cell compete for the same anchor, so one of them can end up with nothing to learn from. The model also tends to predict several overlapping boxes for the same object, because more than one anchor can match it.\nThe full SSD deals with both problems:\n\nMore anchors: several sizes and aspect ratios per cell, on grids at several scales, so objects of different sizes have anchors that fit them.\nNon-maximum suppression (NMS): at prediction time, overlapping boxes for the same object are collapsed into one.\n\nThese are the topics of later parts. Next up is Part 2: an annotated, working code companion to this post, using the PyTorch and fastai libraries."
-  },
-  {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
-    "section": "",
-    "text": "Hello, I’m Faizaan Gagan, a Software Engineer based in Gujarat, India. I have been in the software industry since 2018 with experience in WordPress, Ruby on Rails, EmberJS and Discourse. I was a full time freelancer and co-operative member @ Pavilion before I joined Discourse as a Tech Advocate. I am interested in full stack web development, helping out customers and Deep Learning. When I’m not working, I’m probably reading books on Islamic Theology, Metaphysics or Spirituality. Hardcore tea person. He/Him."
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Faizaan’s Blog",
-    "section": "",
-    "text": "SSD from scratch, Part 1: anchors, matching and the loss\n\n\n\ndeep learning\n\nobject detection\n\n\n\n\n\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\nNo matching items"
   }
 ]
