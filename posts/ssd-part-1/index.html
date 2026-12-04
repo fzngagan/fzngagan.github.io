@@ -156,6 +156,7 @@ ul.task-list li input[type="checkbox"] {
 
 
 
+<p><img src="banner.jpeg" class="img-fluid"></p>
 <p>Most people know image classification: given a photo, a model tells you <em>what</em> it contains. Object detection goes further and asks <em>where</em>, finding the objects in an image and drawing a box around each one. It has wide applications in industrial automation, medical imaging, surveillance and more, and it’s fascinating that a neural network can learn to locate objects at all. A lot has happened in this field, but we’ll focus on one point in its history: 2016, when the SSD (Single Shot Detector) was introduced in <a href="https://arxiv.org/abs/1512.02325"><em>SSD: Single Shot MultiBox Detector</em></a> by Liu et al.&nbsp;As the name suggests, it finds all the objects in an image in a single pass of the network.</p>
 <p>This is Part 1 of a series. Here we build the core idea of SSD with the simplest possible setup: a single 4×4 grid of anchors, one per cell. That’s enough to see how a model can predict several objects at once. This part will be followed by an annotated, working code companion using the PyTorch and fastai libraries, and later parts add the pieces a real SSD needs on top of this.</p>
 <section id="from-labels-to-boxes" class="level2">
