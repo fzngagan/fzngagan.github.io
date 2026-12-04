@@ -1,17 +1,45 @@
 [
   {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Faizaan’s Blog",
+    "objectID": "posts/ssd-part-1/index.html",
+    "href": "posts/ssd-part-1/index.html",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
     "section": "",
-    "text": "Completed the fast.ai Deep Learning course\n\n\n\ndeeplearning\n\n\n\n\n\n\n\n\n\nMay 10, 2026\n\n\nFaizaan Gagan\n\n\n\n\n\nNo matching items"
+    "text": "Most people know image classification: given a photo, a model tells you what it contains. Object detection goes further and asks where, finding the objects in an image and drawing a box around each one. It has wide applications in industrial automation, medical imaging, surveillance and more, and it’s fascinating that a neural network can learn to locate objects at all. A lot has happened in this field, but we’ll focus on one point in its history: 2016, when the SSD (Single Shot Detector) was introduced in SSD: Single Shot MultiBox Detector by Liu et al. As the name suggests, it finds all the objects in an image in a single pass of the network.\nThis is Part 1 of a series. Here we build the core idea of SSD with the simplest possible setup: a single 4×4 grid of anchors, one per cell. That’s enough to see how a model can predict several objects at once. This part will be followed by an annotated, working code companion using the PyTorch and fastai libraries, and later parts add the pieces a real SSD needs on top of this."
   },
   {
-    "objectID": "posts/completed-fastai/index.html",
-    "href": "posts/completed-fastai/index.html",
-    "title": "Completed the fast.ai Deep Learning course",
-    "section": "",
-    "text": "Finished the fast.ai course recently. Yay"
+    "objectID": "posts/ssd-part-1/index.html#from-labels-to-boxes",
+    "href": "posts/ssd-part-1/index.html#from-labels-to-boxes",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
+    "section": "From labels to boxes",
+    "text": "From labels to boxes\nIn classification, we predict which class an image belongs to. The target is a one-hot encoded list, so we can compute a loss like cross-entropy and backpropagate to keep improving the model. But in detection, what do we optimize for? That leads to a more fundamental question: how do we represent an object in an image? The answer is to draw a box around it, called a bounding box (bbox).\nSo how do we represent a bbox? There are a few common formats, such as x, y, w, h (the top-left corner’s coordinates, plus width and height) or x1, y1, x2, y2 (the top-left and bottom-right corners). The dataset gives us one of these, and converting between them is easy. Either way, we now have a target: four numbers. Predicting four numbers is a regression problem, so instead of cross-entropy we use a loss like L1, the average absolute difference between the predicted and true coordinates.\nEasy peasy, right? Yes, as a first step. But it means we can only predict one box per image."
+  },
+  {
+    "objectID": "posts/ssd-part-1/index.html#why-one-box-isnt-enough",
+    "href": "posts/ssd-part-1/index.html#why-one-box-isnt-enough",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
+    "section": "Why one box isn’t enough",
+    "text": "Why one box isn’t enough\n(Single-box regression is a standard exercise; see lesson 8 of the course if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.\nLet’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.\n\nThe dataset gives us k boxes per image, so 4×k target numbers, and k changes from image to image. But a model’s output has a fixed size, set by its final layer. It can’t predict a different number of outputs for each batch, let alone for each image in a batch. And to compute a regression loss, every prediction needs a ground truth (dataset-defined) box to compare against. So we have a fixed number of predictions on one side, a variable number of targets on the other, and no obvious way to pair them up."
+  },
+  {
+    "objectID": "posts/ssd-part-1/index.html#anchor-boxes",
+    "href": "posts/ssd-part-1/index.html#anchor-boxes",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
+    "section": "Anchor boxes",
+    "text": "Anchor boxes\nSSD’s answer to the fixed-size problem is to fix the number of predictions up front. We cover the image with a grid of anchor boxes: fixed boxes at known positions and sizes. For this article, we’ll use a 4×4 grid, which gives 16 anchors.\n\nEach anchor makes two predictions. The first is a class, which can also be “background” when no object is nearby. The second is four offsets, which nudge the anchor’s position and size. The model doesn’t predict boxes from scratch. Its activations say how far to move and resize each anchor. However many objects an image contains, the model always outputs the same thing: 16 anchors, each with a class and four offsets.\nThose offsets should move each anchor towards a ground truth box. But which one? That’s the pairing problem from earlier, and we’ll come back to it now that we have anchors to work with."
+  },
+  {
+    "objectID": "posts/ssd-part-1/index.html#back-to-pairing-matching-anchors-to-ground-truth",
+    "href": "posts/ssd-part-1/index.html#back-to-pairing-matching-anchors-to-ground-truth",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
+    "section": "Back to pairing: matching anchors to ground truth",
+    "text": "Back to pairing: matching anchors to ground truth\nBack to our question: which ground truth (gt) box should each anchor aim for? We answer it with the overlap between boxes. For each anchor-gt pair we compute the Intersection over Union (IoU): the area where the two boxes overlap divided by the area they cover together. It is 1 for a perfect overlap and 0 when the boxes do not touch. IoU is also called the Jaccard index.\nThe SSD paper describes the rule like this:\n\n“We begin by matching each ground truth box to the default box with the best jaccard overlap (as in MultiBox). Unlike MultiBox, we then match default boxes to any ground truth with jaccard overlap higher than a threshold (0.5). This simplifies the learning problem, allowing the network to predict high scores for multiple overlapping default boxes rather than requiring it to pick only the one with maximum overlap.”\n— Liu et al., SSD: Single Shot MultiBox Detector, section 2.2\n\nThe paper calls anchors default boxes. In words: first, each gt box claims the anchor that overlaps it most, so every object gets at least one anchor. Then any other anchor whose best IoU with a gt box is above the threshold (0.5 in the paper; 0.4 in the fastai course) is assigned to that box too. Every anchor left over is labelled background.\nNow that every anchor has a target, we can compute the loss. The box loss (L1) runs only on matched anchors, comparing the gt box with the anchor plus its offsets from the model activations — a background anchor has no box to aim for. The classification loss runs on all anchors: matched ones learn their object’s class, and the rest learn to predict background. We add both losses and minimize the total with gradient descent, as with any other model."
+  },
+  {
+    "objectID": "posts/ssd-part-1/index.html#what-this-simple-version-leaves-out",
+    "href": "posts/ssd-part-1/index.html#what-this-simple-version-leaves-out",
+    "title": "SSD from scratch, Part 1: anchors, matching and the loss",
+    "section": "What this simple version leaves out",
+    "text": "What this simple version leaves out\nOur 16 anchors are enough to show the idea, but they have limits. Every anchor is the same size and shape, and two objects in the same cell compete for the same anchor, so one of them can end up with nothing to learn from. The model also tends to predict several overlapping boxes for the same object, because more than one anchor can match it.\nThe full SSD deals with both problems:\n\nMore anchors: several sizes and aspect ratios per cell, on grids at several scales, so objects of different sizes have anchors that fit them.\nNon-maximum suppression (NMS): at prediction time, overlapping boxes for the same object are collapsed into one.\n\nThese are the topics of later parts. Next up is Part 2: an annotated, working code companion to this post, using the PyTorch and fastai libraries."
   },
   {
     "objectID": "about.html",
@@ -19,5 +47,12 @@
     "title": "About",
     "section": "",
     "text": "Hello, I’m Faizaan Gagan, a Software Engineer based in Gujarat, India. I have been in the software industry since 2018 with experience in WordPress, Ruby on Rails, EmberJS and Discourse. I was a full time freelancer and co-operative member @ Pavilion before I joined Discourse as a Tech Advocate. I am interested in full stack web development, helping out customers and Deep Learning. When I’m not working, I’m probably reading books on Islamic Theology, Metaphysics or Spirituality. Hardcore tea person. He/Him."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Faizaan’s Blog",
+    "section": "",
+    "text": "SSD from scratch, Part 1: anchors, matching and the loss\n\n\n\ndeep learning\n\nobject detection\n\n\n\n\n\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\nNo matching items"
   }
 ]
