@@ -29,12 +29,106 @@
 <p>So how do we represent a bbox? There are a few common formats, such as x, y, w, h (the top-left corner’s coordinates, plus width and height) or x1, y1, x2, y2 (the top-left and bottom-right corners). The dataset gives us one of these, and converting between them is easy. Either way, we now have a target: four numbers. Predicting four numbers is a regression problem, so instead of cross-entropy we use a loss like L1, the average absolute difference between the predicted and true coordinates.</p>
 <p>Easy peasy, right? Yes, as a first step. But it means we can only predict one box per image.</p>
 </section>
-<section id="why-one-box-isnt-enough" class="level2">
-<h2 class="anchored" data-anchor-id="why-one-box-isnt-enough">Why one box isn’t enough</h2>
-<p>(Single-box regression is a standard exercise; see lesson 8 of the course if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.</p>
-<p>Let’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.</p>
-<!-- code cell with saved output goes here -->
+<section id="why-one-box-isnt-enoughsingle-box-regression-is-a-standard-exercise-see-lesson-8-of-the-2018-fastai-course-if-you-want-the-code.-so-lets-jump-to-the-question-thats-probably-on-your-mind-how-do-we-predict-multiple-boxes-per-image-by-doing-multiple-four-number-regressions-broadly-yes.-this-is-where-it-gets-interesting.lets-look-at-what-the-dataset-gives-us.-the-output-below-shows-that-each-image-comes-with-a-different-number-of-bounding-boxes-and-classes." class="level2">
+<h2 class="anchored" data-anchor-id="why-one-box-isnt-enoughsingle-box-regression-is-a-standard-exercise-see-lesson-8-of-the-2018-fastai-course-if-you-want-the-code.-so-lets-jump-to-the-question-thats-probably-on-your-mind-how-do-we-predict-multiple-boxes-per-image-by-doing-multiple-four-number-regressions-broadly-yes.-this-is-where-it-gets-interesting.lets-look-at-what-the-dataset-gives-us.-the-output-below-shows-that-each-image-comes-with-a-different-number-of-bounding-boxes-and-classes.">Why one box isn’t enough(Single-box regression is a standard exercise; see lesson 8 of the <a href="course18.fast.ai">2018 fastai course</a> if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.Let’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.</h2>
 <p>The dataset gives us k boxes per image, so 4×k target numbers, and k changes from image to image. But a model’s output has a fixed size, set by its final layer. It can’t predict a different number of outputs for each batch, let alone for each image in a batch. And to compute a regression loss, every prediction needs a ground truth (dataset-defined) box to compare against. So we have a fixed number of predictions on one side, a variable number of targets on the other, and no obvious way to pair them up.</p>
+<div id="051b5b3f" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> fastai.vision.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">all</span> <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>path <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> untar_data(URLs.COCO_TINY)imgs, lbl_bbox <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> get_annotations(path<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'train.json'</span>)</span></code></pre></div></div>
+</div>
+<div id="67a9de0f" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1">seen <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {}<span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> img, (bbs, lbls) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">zip</span>(imgs, lbl_bbox): seen.setdefault(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(bbs), (img, bbs, lbls))<span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> k <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sorted</span>(seen)[:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>]:    img, bbs, lbls <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> seen[k]    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>img<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>k<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> boxes"</span>)    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> bb, l <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">zip</span>(bbs, lbls): <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"    </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>l<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:&lt;8}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>bb<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>000000329258.jpg: 1 boxes
+    chair    [106.29, 20.64, 112.71000000000001, 26.44]
+000000162156.jpg: 2 boxes
+    tv       [103.73, 49.63, 125.98, 91.81]
+    chair    [18.25, 78.44, 36.980000000000004, 89.50999999999999]
+000000153607.jpg: 3 boxes
+    vase     [6.33, 34.52, 73.06, 107.28999999999999]
+    vase     [76.8, 48.61, 128.0, 122.25]
+    vase     [95.42, 4.32, 123.42, 31.93]</code></pre>
+</div>
+</div>
 </section>
 <section id="anchor-boxes" class="level2">
 <h2 class="anchored" data-anchor-id="anchor-boxes">Anchor boxes</h2>
