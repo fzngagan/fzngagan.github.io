@@ -1,5 +1,19 @@
 [
   {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Faizaan’s Blog",
+    "section": "",
+    "text": "SSD from scratch, Part 1: anchors, matching and the loss\n\n\n\ndeep learning\n\nobject detection\n\n\n\n\n\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "Hello, I’m Faizaan Gagan, a Software Engineer based in Gujarat, India. I have been in the software industry since 2018 with experience in WordPress, Ruby on Rails, EmberJS and Discourse. I was a full time freelancer and co-operative member @ Pavilion before I joined Discourse as a Tech Advocate. I am interested in full stack web development, helping out customers and Deep Learning. When I’m not working, I’m probably reading books on Islamic Theology, Metaphysics or Spirituality. Hardcore tea person. He/Him."
+  },
+  {
     "objectID": "posts/ssd-part-1/index.html",
     "href": "posts/ssd-part-1/index.html",
     "title": "SSD from scratch, Part 1: anchors, matching and the loss",
@@ -18,7 +32,7 @@
     "href": "posts/ssd-part-1/index.html#why-one-box-isnt-enoughsingle-box-regression-is-a-standard-exercise-see-lesson-8-of-the-2018-fastai-course-if-you-want-the-code.-so-lets-jump-to-the-question-thats-probably-on-your-mind-how-do-we-predict-multiple-boxes-per-image-by-doing-multiple-four-number-regressions-broadly-yes.-this-is-where-it-gets-interesting.lets-look-at-what-the-dataset-gives-us.-the-output-below-shows-that-each-image-comes-with-a-different-number-of-bounding-boxes-and-classes.",
     "title": "SSD from scratch, Part 1: anchors, matching and the loss",
     "section": "Why one box isn’t enough(Single-box regression is a standard exercise; see lesson 8 of the 2018 fastai course if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.Let’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.",
-    "text": "Why one box isn’t enough(Single-box regression is a standard exercise; see lesson 8 of the 2018 fastai course if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.Let’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.\nThe dataset gives us k boxes per image, so 4×k target numbers, and k changes from image to image. But a model’s output has a fixed size, set by its final layer. It can’t predict a different number of outputs for each batch, let alone for each image in a batch. And to compute a regression loss, every prediction needs a ground truth (dataset-defined) box to compare against. So we have a fixed number of predictions on one side, a variable number of targets on the other, and no obvious way to pair them up.\n\nfrom fastai.vision.all import *path = untar_data(URLs.COCO_TINY)imgs, lbl_bbox = get_annotations(path/'train.json')\n\n\nseen = {}for img, (bbs, lbls) in zip(imgs, lbl_bbox): seen.setdefault(len(bbs), (img, bbs, lbls))for k in sorted(seen)[:3]:    img, bbs, lbls = seen[k]    print(f\"{img}: {k} boxes\")    for bb, l in zip(bbs, lbls): print(f\"    {l:&lt;8} {bb}\")\n\n000000329258.jpg: 1 boxes\n    chair    [106.29, 20.64, 112.71000000000001, 26.44]\n000000162156.jpg: 2 boxes\n    tv       [103.73, 49.63, 125.98, 91.81]\n    chair    [18.25, 78.44, 36.980000000000004, 89.50999999999999]\n000000153607.jpg: 3 boxes\n    vase     [6.33, 34.52, 73.06, 107.28999999999999]\n    vase     [76.8, 48.61, 128.0, 122.25]\n    vase     [95.42, 4.32, 123.42, 31.93]"
+    "text": "Why one box isn’t enough(Single-box regression is a standard exercise; see lesson 8 of the 2018 fastai course if you want the code.) So let’s jump to the question that’s probably on your mind: how do we predict multiple boxes per image? By doing multiple four-number regressions? Broadly, yes. This is where it gets interesting.Let’s look at what the dataset gives us. The output below shows that each image comes with a different number of bounding boxes and classes.\n\nfrom fastai.vision.all import *path = untar_data(URLs.COCO_TINY)imgs, lbl_bbox = get_annotations(path/'train.json')\n\n\nseen = {}for img, (bbs, lbls) in zip(imgs, lbl_bbox): seen.setdefault(len(bbs), (img, bbs, lbls))for k in sorted(seen)[:3]:    img, bbs, lbls = seen[k]    print(f\"{img}: {k} boxes\")    for bb, l in zip(bbs, lbls): print(f\"    {l:&lt;8} {bb}\")\n\n000000329258.jpg: 1 boxes\n    chair    [106.29, 20.64, 112.71000000000001, 26.44]\n000000162156.jpg: 2 boxes\n    tv       [103.73, 49.63, 125.98, 91.81]\n    chair    [18.25, 78.44, 36.980000000000004, 89.50999999999999]\n000000153607.jpg: 3 boxes\n    vase     [6.33, 34.52, 73.06, 107.28999999999999]\n    vase     [76.8, 48.61, 128.0, 122.25]\n    vase     [95.42, 4.32, 123.42, 31.93]\n\n\nThe dataset gives us k boxes per image, so 4×k target numbers, and k changes from image to image. But a model’s output has a fixed size, set by its final layer. It can’t predict a different number of outputs for each batch, let alone for each image in a batch. And to compute a regression loss, every prediction needs a ground truth (dataset-defined) box to compare against. So we have a fixed number of predictions on one side, a variable number of targets on the other, and no obvious way to pair them up."
   },
   {
     "objectID": "posts/ssd-part-1/index.html#anchor-boxes",
@@ -40,19 +54,5 @@
     "title": "SSD from scratch, Part 1: anchors, matching and the loss",
     "section": "What this simple version leaves out",
     "text": "What this simple version leaves out\nOur 16 anchors are enough to show the idea, but they have limits. Every anchor is the same size and shape, and two objects in the same cell compete for the same anchor, so one of them can end up with nothing to learn from. The model also tends to predict several overlapping boxes for the same object, because more than one anchor can match it.\nThe full SSD deals with both problems:\n\nMore anchors: several sizes and aspect ratios per cell, on grids at several scales, so objects of different sizes have anchors that fit them.\nNon-maximum suppression (NMS): at prediction time, overlapping boxes for the same object are collapsed into one.\n\nThese are the topics of later parts. Next up is Part 2: an annotated, working code companion to this post, using the PyTorch and fastai libraries."
-  },
-  {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
-    "section": "",
-    "text": "Hello, I’m Faizaan Gagan, a Software Engineer based in Gujarat, India. I have been in the software industry since 2018 with experience in WordPress, Ruby on Rails, EmberJS and Discourse. I was a full time freelancer and co-operative member @ Pavilion before I joined Discourse as a Tech Advocate. I am interested in full stack web development, helping out customers and Deep Learning. When I’m not working, I’m probably reading books on Islamic Theology, Metaphysics or Spirituality. Hardcore tea person. He/Him."
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Faizaan’s Blog",
-    "section": "",
-    "text": "SSD from scratch, Part 1: anchors, matching and the loss\n\n\n\ndeep learning\n\nobject detection\n\n\n\n\n\n\n\n\n\n\n\nDec 4, 2026\n\n\n\n\n\nNo matching items"
   }
 ]
