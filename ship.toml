@@ -1,0 +1,4 @@
+math = "dollars"
+title = "Faizaan's Blog"
+site-url = "https://fzngagan.github.io"
+description = "A blog built with Quarto"
