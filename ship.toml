@@ -1,4 +1,22 @@
 math = "dollars"
 title = "Faizaan's Blog"
 site-url = "https://fzngagan.github.io"
-description = "A blog built with Quarto"
+description = "Deep learning notes and experiments"
+
+[[nav-links]]
+text = "About"
+href = "about.md"
+
+[[nav-links]]
+text = "LinkedIn"
+href = "https://www.linkedin.com/in/faizaan-gagan"
+
+[[tools]]
+icon = "github"
+href = "https://github.com/fzngagan"
+label = "GitHub"
+
+[[tools]]
+icon = "x"
+href = "https://x.com/FznSG"
+label = "X"
