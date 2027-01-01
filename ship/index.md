@@ -10,6 +10,8 @@ listing:
   filter-ui: false
 page-layout: full
 title-block-banner: true
+pagetitle: "Faizaan's Blog - Code and AI explorations"
+
 ---
 
 
